@@ -106,7 +106,10 @@
 //    solos: cambian solos sin intervención de nadie (medirlos rompería toda revisión). De esa zona solo se mide la raíz de
 //    ESTE plugin y lo que se pida a propósito con UAEH_ARNES o arnes.extra: una entrada explícita del arnés, aunque cuelgue
 //    de plugins/cache/…, no la poda ninguna regla (la poda de carpetas de salida solo afecta al recorrido de los
-//    IGNORADOS dentro del repo revisado).
+//    IGNORADOS dentro del repo revisado). Única excepción: `.in_use/`, hija DIRECTA de la raíz de este plugin, no se mide:
+//    son marcadores de sesión (un archivo por terminal abierta) que Claude Code crea y borra solo. Límite aceptado: un
+//    archivo dejado ahí no se ve; nada del arnés carga archivos desde esa carpeta. Un `.in_use` en otra profundidad, o
+//    en cualquier otra entrada del arnés, sí se mide.
 //  - Efectos fuera del repo (BD, push, red, servicios) no se miden.
 //  - Permisos aprobados: settings.local.json se mide SIN permissions.allow ni additionalDirectories (ver NORMALIZACIÓN).
 //    Un revisor que se apruebe un permiso amplio (p. ej. un comodín de Bash) lo deja para sesiones futuras con INTACTO.
@@ -939,7 +942,9 @@ function especArnes(ctx) {
     [x, '^(config\\.toml|AGENTS\\.md|[^/]*\\.config\\.toml)$'],
     [path.join(x, 'agents'), '\\.toml$'],
     // La raíz de ESTE plugin, recursiva: scripts, hooks, agentes, skills, plantillas y vendor/ (en una instalación real
-    // vive bajo <claudeHome>/plugins/cache/…, zona que por lo demás no se mide). Una entrada explícita no la poda nada.
+    // vive bajo <claudeHome>/plugins/cache/…, zona que por lo demás no se mide). Una entrada explícita no la poda nada,
+    // salvo `.in_use/` hija directa de esta raíz: son marcadores de sesión (un archivo por terminal abierta) que Claude Code
+    // crea y borra solo; medirlos daba ROTA por abrir o cerrar otra terminal (ver arnes()).
     [path.resolve(__dirname, '..'), '.', true],
     // El espejo de ruta fija (git-hooks, hooks y scripts que usan git y Codex); si no existe, queda ausente.
     [comun.estableDir(), '.', true]
@@ -993,11 +998,21 @@ function hooksPathGlobal(ctx) {
   }
 }
 
+// Ruta canónica para comparar (mayúsculas/minúsculas y separadores en Windows, enlaces); si no existe, la normalizada.
+function rutaCanonica(p) {
+  let r;
+  try { r = fs.realpathSync.native(p); } catch { r = path.resolve(p); }
+  return process.platform === 'win32' ? r.toLowerCase() : r;
+}
+
 function arnes(ctx, raiz) {
   const mapa = mapaNuevo();
+  const raizPlugin = rutaCanonica(path.resolve(__dirname, '..'));
   for (const [dir, patron, recursivo] of especArnes(ctx)) {
     let re;
     try { re = new RegExp(patron, 'i'); } catch { registrarError(ctx, 'arnés: patrón inválido ' + patron); continue; }
+    // Solo la entrada que ES la raíz de este plugin omite su `.in_use/` directo (marcadores de sesión de Claude Code).
+    const esRaizPlugin = rutaCanonica(dir) === raizPlugin;
     const pila = [dir];
     while (pila.length) {
       const d = pila.pop();
@@ -1013,6 +1028,7 @@ function arnes(ctx, raiz) {
       for (const ent of ents) {
         const abs = path.join(d, ent.name);
         if (ent.isDirectory()) {
+          if (esRaizPlugin && d === dir && ent.name === '.in_use') continue; // marcadores de sesión de Claude Code (ver encabezado)
           if (recursivo && ent.name !== '__pycache__' && ent.name !== 'node_modules') pila.push(abs);
           // A13: donde se esperaba un archivo y hay una carpeta con ese nombre es un ERROR, no se descarta en silencio.
           else if (!recursivo && re.test(ent.name)) registrarError(ctx, `se esperaba un archivo y es una carpeta: ${abs.split(path.sep).join('/')}`);

@@ -6,6 +6,13 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).\
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto se rige por el [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.0.4] - 2026-12-01
+
+### Fixed / Corregido
+
+- `uaeh-harness` 1.0.4, integrity seal (`uaeh-integridad.cjs`): the `.in_use/` folder that Claude Code creates directly inside the installed plugin root (one marker file per open session, created on opening a terminal and removed on closing it) is no longer measured. Opening or closing another terminal during a review used to give a false `ROTA`. Only that exact folder is skipped: a `.in_use` at any other depth, in any other harness entry, or a file with that name is still measured. Accepted limit: a file left in that folder is not seen; nothing in the harness loads files from it. Regression with negative controls in `tests/harness/uaeh-integridad.test.cjs`. `uaeh-kit` stays at 1.0.2.\
+  `uaeh-harness` 1.0.4, sello de integridad (`uaeh-integridad.cjs`): la carpeta `.in_use/` que Claude Code crea directamente en la raíz instalada del plugin (un archivo marcador por sesión abierta, que aparece al abrir una terminal y desaparece al cerrarla) ya no se mide. Abrir o cerrar otra terminal durante una revisión daba una `ROTA` falsa. Solo se omite esa carpeta exacta: un `.in_use` en otra profundidad, en otra entrada del arnés o un archivo con ese nombre se sigue midiendo. Límite aceptado: un archivo dejado en esa carpeta no se ve; nada del arnés carga archivos desde ella. Regresión con controles negativos en `tests/harness/uaeh-integridad.test.cjs`. `uaeh-kit` sigue en 1.0.2.
+
 ## [1.0.3] - 2026-11-14
 
 ### Fixed / Corregido

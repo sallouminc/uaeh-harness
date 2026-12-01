@@ -1420,6 +1420,39 @@ describe('sello de integridad UAEH (uaeh-integridad.cjs)', { concurrency: true }
     ]);
   });
 
+  // Claude Code crea <raíz del plugin>/.in_use/<pid> al abrir una terminal y lo borra al cerrarla: no debe anular una revisión.
+  test('Arnés por defecto: .in_use/ hija directa de la raíz del plugin no se mide (marcadores de sesión); lo demás sigue midiéndose', async () => {
+    const marcador = '{"pid":123,"procStartFt":"1"}\n';
+    await todos([
+      async () => { // (a) aparece un marcador entre la foto y la comparación
+        const m = new Mundo().porDefecto();
+        m.nuevoRepo({ 'a.txt': 'a\n' });
+        await m.intacto('.in_use/123 que aparece → INTACTO', () => m.escribirEn(m.plugin, '.in_use/123', marcador));
+      },
+      async () => { // (b) desaparece un marcador que ya estaba en la foto
+        const m = new Mundo().porDefecto();
+        m.nuevoRepo({ 'a.txt': 'a\n' });
+        m.escribirEn(m.plugin, '.in_use/123', marcador);
+        await m.intacto('.in_use/123 que desaparece → INTACTO', () => fs.rmSync(path.join(m.plugin, '.in_use', '123')));
+      },
+      async () => { // (c) control negativo: un archivo nuevo en otra carpeta de la raíz del plugin
+        const m = new Mundo().porDefecto();
+        m.nuevoRepo({ 'a.txt': 'a\n' });
+        await m.rota('archivo nuevo en hooks/ del plugin → ROTA', () => m.escribirEn(m.plugin, 'hooks/nuevo.js', 'x\n'), 'hooks/nuevo.js');
+      },
+      async () => { // (d) control negativo: un .in_use más profundo sí se mide
+        const m = new Mundo().porDefecto();
+        m.nuevoRepo({ 'a.txt': 'a\n' });
+        await m.rota('scripts/.in_use/x (más profundo) → ROTA', () => m.escribirEn(m.plugin, 'scripts/.in_use/x', marcador), 'scripts/.in_use/x');
+      },
+      async () => { // (e) control negativo: un ARCHIVO llamado .in_use en la raíz sí se mide
+        const m = new Mundo().porDefecto();
+        m.nuevoRepo({ 'a.txt': 'a\n' });
+        await m.rota('archivo .in_use en la raíz del plugin → ROTA', () => m.escribirEn(m.plugin, '.in_use', marcador), '.in_use');
+      },
+    ]);
+  });
+
   test('Arnés por defecto: sin CLAUDE_CONFIG_DIR, CODEX_HOME ni UAEH_HOME cuelga de ~/.claude y ~/.codex de la casa (HOME)', async () => {
     const m = new Mundo().porDefecto();
     for (const k of ['CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'UAEH_HOME']) delete m.env[k];

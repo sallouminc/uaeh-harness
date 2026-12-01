@@ -9,7 +9,7 @@ eficiencia de tokens; solo informa) y `plugins/uaeh-harness` (capas 2 y 3: arné
 puertas; hooks que bloquean). Diseño y hoja de ruta: `README.md`, `CHANGELOG.md`.
 
 ## Identidad visual (versión 1.0.3)
-- Versiones de esta entrega: kit 1.0.2 y arnés 1.0.3; cambios en `CHANGELOG.md`.
+- Versiones de esta entrega: kit 1.0.2 y arnés 1.0.4; cambios en `CHANGELOG.md`.
 - Ambos manifiestos usan `icon: ./assets/icon.png` (512 px, copias idénticas).
 - Marca: `assets/brand/`, guía PDF y `docs/es/marca.md` / `docs/en/marca.md`.
 - Descriptor único: Universal Agentic Engineering Harness. Sin eslogan.
