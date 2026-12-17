@@ -169,6 +169,7 @@ test('sin motor de Linux · herramientas de Linux NO_INSTALADA → UNKNOWN (3); 
   const meta = JSON.parse(fs.readFileSync(path.join(run, 'fuente.json'), 'utf8'));
   assert.ok(path.isAbsolute(meta.repo), 'fuente.json trae la ruta absoluta del repo de origen');
   assert.equal(fs.realpathSync.native(meta.repo), fs.realpathSync.native(repo));
+  assert.equal(meta.repo_real, fs.realpathSync.native(repo), 'fuente.json guarda la ruta real del repo');
   assert.ok(!fs.existsSync(path.join(f, '.env')), '.env no sale del repo');
   assert.ok(!fs.existsSync(path.join(f, '.semgrepignore')), 'la config de escáner del repo no se copia');
   assert.match(salida, /AVISO configs de escáner del repo ignoradas: 1/);

@@ -158,7 +158,8 @@ function validar(config, avisos) {
   } else {
     const validas = [];
     for (const e of c.codex.excluirRepos) {
-      if (typeof e === 'string' && e.trim().length >= 3) validas.push(e.trim());
+      if (typeof e === 'string' && /[\\/]/.test(e)) avisos.push('codex.excluirRepos: cada entrada debe ser parte del nombre de una carpeta, no una ruta con separadores; se descarta.');
+      else if (typeof e === 'string' && e.trim().length >= 3) validas.push(e.trim());
       else avisos.push('codex.excluirRepos: una entrada no es texto de 3 o más caracteres; se descarta (excluiría casi todo por accidente).');
     }
     c.codex = { ...c.codex, excluirRepos: validas };
@@ -305,7 +306,7 @@ function modelosCodex(config) {
 // segmento (nombre de carpeta) de la ruta resuelta; nunca cruza separadores. Sirve para rutas de Windows y de POSIX.
 function repoExcluidoCodex(rutas, config) {
   const lista = config && config.codex && Array.isArray(config.codex.excluirRepos) ? config.codex.excluirRepos : [];
-  const entradas = lista.filter((e) => typeof e === 'string' && e.trim().length >= 3).map((e) => e.trim());
+  const entradas = lista.filter((e) => typeof e === 'string' && e.trim().length >= 3 && !/[\\/]/.test(e)).map((e) => e.trim());
   if (!entradas.length) return null;
   for (const bruta of Array.isArray(rutas) ? rutas : [rutas]) {
     if (typeof bruta !== 'string' || !bruta.trim()) continue;

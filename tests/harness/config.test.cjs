@@ -224,6 +224,13 @@ test('codex.excluirRepos: entradas vacías, cortas o que no son texto se descart
   assert.equal(r.a.filter((a) => a.includes('codex.excluirRepos')).length, 6);
 }));
 
+test('codex.excluirRepos: las rutas con cualquiera de los dos separadores se descartan y avisan', () => conCasa((e) => {
+  escribirConfig(e, { codex: { excluirRepos: ['clientes/clinica', 'clientes\\clinica', 'clinica-demo'] } });
+  const r = enCasa(e, 'return { l: r.config.codex.excluirRepos, a: r.avisos }');
+  assert.deepEqual(r.l, ['clinica-demo']);
+  assert.equal(r.a.filter((a) => a.includes('codex.excluirRepos') && a.includes('carpeta')).length, 2);
+}));
+
 test('repoExcluidoCodex: un enlace/junction cuenta por su NOMBRE y por su destino real', (t) => conCasa((e) => {
   const cfg = { codex: { excluirRepos: ['clinica-demo'] } };
   const real = (n) => { const d = path.join(e.dir, n); fs.mkdirSync(d, { recursive: true }); return d; };
@@ -256,6 +263,7 @@ test('repoExcluidoCodex: coincide por segmento, sin distinguir mayúsculas, sin 
   // nunca cruza separadores: «datos/otra» no es un segmento
   assert.equal(C.repoExcluidoCodex(['/datos/otra/run-3'], cfg('datos/otra')), null);
   assert.equal(C.repoExcluidoCodex(['/datos/otra/run-3'], cfg('datos\\otra')), null);
+  assert.equal(C.repoExcluidoCodex(['/datos/clientes-clinica/run-3'], cfg('clientes/clinica', 'clientes\\clinica')), null);
   // rutas de Windows y de POSIX, sin importar el sistema donde corra la prueba
   assert.equal(C.repoExcluidoCodex(['C:\\Trabajo\\Clinica-Demo\\run-3'], cfg('clinica')), 'clinica');
   assert.equal(C.repoExcluidoCodex(['C:\\Trabajo\\otra\\run-3'], cfg('clinica')), null);

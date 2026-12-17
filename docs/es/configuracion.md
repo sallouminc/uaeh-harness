@@ -101,7 +101,7 @@ Codex es opcional y está **apagado por defecto**. Encenderlo envía a OpenAI un
 | `codex.modelos.rapido` | `{ modelo, esfuerzo }` | `gpt-6-luna`, `medium` | Nivel rápido. |
 | `codex.timeoutDiffMin` | número entre 1 y 240 | `10` | Tope, en minutos, de una corrida del auditor Codex en modo `diff`. |
 | `codex.timeoutCompletaMin` | número entre 1 y 240 | `40` | Tope, en minutos, de una corrida del auditor Codex en modo `completa`. |
-| `codex.excluirRepos` | lista de textos (3 o más caracteres) | `[]` | Carpetas cuyo código nunca se envía a Codex: si el nombre de alguna carpeta de la ruta contiene una entrada (sin distinguir mayúsculas), el auditor sale con código 3 (`EXCLUIDO`). Ejemplo: `clinica` coincide con `/datos/Clinica/run-3` y con `/copias/clinica-ola3`. Una entrada inválida se descarta con aviso. |
+| `codex.excluirRepos` | lista de textos (3 o más caracteres) | `[]` | Carpetas cuyo código nunca se envía a Codex: si el nombre de alguna carpeta de la ruta contiene una entrada (sin distinguir mayúsculas), el auditor sale con código 3 (`EXCLUIDO`). Ejemplo: `clinica` coincide con `/datos/Clinica/run-3` y con `/copias/clinica-ola3`. Cada entrada es parte del nombre de una carpeta, no una ruta: con `/` o `\` es inválida y nada se envía hasta corregirla. También se comprueba la plantilla `--prompt` personalizada. `fuente.json` guarda la ruta dada (`repo`) y la real (`repo_real`) del origen; se comprueban ambas. |
 
 Ambos topes se aplican cuando el auditor se lanza sin `--timeout-min N`; si se pasa, `--timeout-min` manda. Un valor fuera de rango o que no sea número da un aviso y se usa el defecto. Al vencer el tope se mata el árbol de procesos, y el tope usado queda en `codex/resumen.json` (`tope_min`).
 

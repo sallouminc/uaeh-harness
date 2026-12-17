@@ -6,7 +6,7 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).\
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto se rige por el [Versionado Semántico](https://semver.org/lang/es/).
 
-## [1.0.4] - 2026-12-01
+## [1.0.4] - 2026-12-17
 
 ### Fixed / Corregido
 
@@ -15,8 +15,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Added / Añadido
 
-- `uaeh-harness` 1.0.4, Codex auditor: new `codex.excluirRepos` setting (list of strings, 3 or more characters each). If a folder name in the run directory, in `--repo` or in the origin repository recorded in `fuente.json` contains an entry (case-insensitive, never across separators), `auditor-codex.cjs` exits with code 3 (`EXCLUIDO`) before building the patch or launching Codex, so that code never reaches a third party. `fuente.json` now records the origin `repo`. Invalid entries are dropped with a warning. With the list configured, a source copy whose origin cannot be checked or an invalid list is not sent either (fails closed), `--amenazas` is also checked, and a link name counts as well as its real target.\
-  `uaeh-harness` 1.0.4, auditor Codex: nueva clave `codex.excluirRepos` (lista de textos de 3 o más caracteres). Si el nombre de una carpeta del run-dir, de `--repo` o del repositorio de origen anotado en `fuente.json` contiene una entrada (sin distinguir mayúsculas, sin cruzar separadores), `auditor-codex.cjs` sale con código 3 (`EXCLUIDO`) antes de armar el parche o lanzar Codex: ese código nunca llega a un tercero. `fuente.json` ahora guarda el `repo` de origen. Las entradas inválidas se descartan con aviso. Con la lista configurada, una copia de origen no comprobable o una lista inválida tampoco se envían (falla cerrado), también se revisa `--amenazas` y cuenta tanto el nombre de un enlace como su destino real.
+- `uaeh-harness` 1.0.4, Codex auditor: new `codex.excluirRepos` setting (list of strings, 3 or more characters each). If a folder name in the run directory, in `--repo` or in the origin repository recorded in `fuente.json` contains an entry (case-insensitive, never across separators), `auditor-codex.cjs` exits with code 3 (`EXCLUIDO`) before building the patch or launching Codex, so that code never reaches a third party. Each entry is part of one folder name, not a path: an entry with `/` or `\` is invalid, and nothing is sent until it is fixed. `fuente.json` now records both the given origin path (`repo`) and its real path (`repo_real`); both are checked. With the list configured, a source copy missing either field or an invalid list is not sent (fails closed). A custom `--prompt` template and `--amenazas` are also checked, and a link name counts as well as its real target.\
+  `uaeh-harness` 1.0.4, auditor Codex: nueva clave `codex.excluirRepos` (lista de textos de 3 o más caracteres). Si el nombre de una carpeta del run-dir, de `--repo` o del repositorio de origen anotado en `fuente.json` contiene una entrada (sin distinguir mayúsculas, sin cruzar separadores), `auditor-codex.cjs` sale con código 3 (`EXCLUIDO`) antes de armar el parche o lanzar Codex: ese código nunca llega a un tercero. Cada entrada es parte del nombre de una sola carpeta, no una ruta: con `/` o `\` es inválida y nada se envía hasta corregirla. `fuente.json` ahora guarda la ruta dada (`repo`) y la real (`repo_real`) del origen; se comprueban ambas. Con la lista configurada, una copia sin cualquiera de los dos campos o una lista inválida tampoco se envían (falla cerrado). También se revisan la plantilla `--prompt` personalizada y `--amenazas`, y cuenta tanto el nombre de un enlace como su destino real.
 
 ## [1.0.3] - 2026-11-14
 

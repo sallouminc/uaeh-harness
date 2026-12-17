@@ -101,7 +101,7 @@ Codex is optional and **off by default**. Turning it on sends OpenAI a clean cop
 | `codex.modelos.rapido` | `{ modelo, esfuerzo }` | `gpt-6-luna`, `medium` | Fast level. |
 | `codex.timeoutDiffMin` | number between 1 and 240 | `10` | Cap, in minutes, for one run of the Codex auditor in `diff` mode. |
 | `codex.timeoutCompletaMin` | number between 1 and 240 | `40` | Cap, in minutes, for one run of the Codex auditor in `completa` mode. |
-| `codex.excluirRepos` | list of strings (3 or more characters) | `[]` | Folders whose code is never sent to Codex: if any folder name in the path contains an entry (case-insensitive), the auditor exits with code 3 (`EXCLUIDO`). Example: `clinica` matches `/datos/Clinica/run-3` and `/copias/clinica-ola3`. An invalid entry is dropped with a warning. |
+| `codex.excluirRepos` | list of strings (3 or more characters) | `[]` | Folders whose code is never sent to Codex: if any folder name in the path contains an entry (case-insensitive), the auditor exits with code 3 (`EXCLUIDO`). Example: `clinica` matches `/datos/Clinica/run-3` and `/copias/clinica-ola3`. Each entry is part of one folder name, not a path: with `/` or `\` it is invalid, and nothing is sent until it is fixed. A custom `--prompt` template is also checked. `fuente.json` records the given origin path (`repo`) and its real path (`repo_real`); both are checked. |
 
 Both caps apply when the auditor is launched without `--timeout-min N`; if it is passed, `--timeout-min` wins. A value that is out of range or not a number produces a warning and the default is used. When the cap is reached, the process tree is killed, and the cap used is recorded in `codex/resumen.json` (`tope_min`).
 

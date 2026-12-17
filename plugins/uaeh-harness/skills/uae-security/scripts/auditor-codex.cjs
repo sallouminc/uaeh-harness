@@ -298,18 +298,23 @@ async function auditar(opts) {
     const candidatas = [opts.runDir];
     if (opts.repo) candidatas.push(opts.repo);
     if (opts.amenazas) candidatas.push(path.resolve(opts.amenazas));
+    if (opts.prompt && path.resolve(opts.prompt) !== path.resolve(PROMPT_DEFECTO)) candidatas.push(path.resolve(opts.prompt));
     let repoOrigen = null;
+    let repoReal = null;
     try {
       const meta = JSON.parse(fs.readFileSync(path.join(opts.runDir, 'fuente.json'), 'utf8'));
       if (meta && typeof meta.repo === 'string' && meta.repo.trim()) repoOrigen = meta.repo;
+      if (meta && typeof meta.repo_real === 'string' && meta.repo_real.trim()) repoReal = meta.repo_real;
     } catch { /* sin fuente.json legible */ }
     if (repoOrigen) candidatas.push(repoOrigen);
+    if (repoReal) candidatas.push(repoReal);
     const excluida = configLib.repoExcluidoCodex(candidatas, config);
     if (excluida) {
       return terminar('EXCLUIDO', `la carpeta está en codex.excluirRepos de uaeh.config.json («${excluida}»): su código no se envía a OpenAI`);
     }
-    if (!repoOrigen && Array.isArray(config.codex.excluirRepos) && config.codex.excluirRepos.length > 0) {
-      return terminar('EXCLUIDO', 'no se puede comprobar de qué carpeta salió la copia (falta `repo` en fuente.json): con codex.excluirRepos configurado no se envía; crea un run nuevo con la pasada determinista');
+    if ((!repoOrigen || !repoReal) && Array.isArray(config.codex.excluirRepos) && config.codex.excluirRepos.length > 0) {
+      const campo = !repoOrigen ? 'repo' : 'repo_real';
+      return terminar('EXCLUIDO', `no se puede comprobar de qué carpeta salió la copia (falta \`${campo}\` en fuente.json): con codex.excluirRepos configurado no se envía; crea un run nuevo con la pasada determinista`);
     }
     if (!fs.existsSync(fuente)) return terminar('FALLÓ', `no existe ${fuente}`);
     // Tope: --timeout-min manda; si no, el de la configuración según el modo (codex.timeoutDiffMin | codex.timeoutCompletaMin).

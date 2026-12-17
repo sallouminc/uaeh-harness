@@ -187,7 +187,8 @@ function copiaLimpia(repo, run, fuente) {
   const stt = git(repo, ['status', '--porcelain']);
   const sucio = stt.codigo === 0 ? stt.stdout.trim().length > 0 : true;
   const meta = {
-    repo: path.resolve(repo), commit, sucio, archivos: copiados.length, omitidos, configs_escaner_del_repo: configsRepo.sort(),
+    repo: path.resolve(repo), repo_real: (() => { try { return fs.realpathSync.native(repo); } catch { return path.resolve(repo); } })(),
+    commit, sucio, archivos: copiados.length, omitidos, configs_escaner_del_repo: configsRepo.sort(),
     sha256_lista: sha256(copiados.join('\n')),
     generado: ahoraLocal(),
   };

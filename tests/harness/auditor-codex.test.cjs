@@ -257,20 +257,27 @@ test('auditar · excluido por --repo (diff): EXCLUIDO, código 3, sin cambios.pa
 
 test('auditar · excluido solo por el campo repo de fuente.json (run-dir neutro, sin --repo)', async () => {
   const run = subcarpeta('run-neutro');
-  fs.writeFileSync(path.join(run, 'fuente.json'), JSON.stringify({ repo: path.join(path.parse(run).root, 'trabajo', 'CLINICA-DEMO', 'app'), commit: 'x' }));
+  fs.writeFileSync(path.join(run, 'fuente.json'), JSON.stringify({ repo: path.join(path.parse(run).root, 'trabajo', 'CLINICA-DEMO', 'app'), repo_real: path.join(path.parse(run).root, 'trabajo', 'otro-proyecto'), commit: 'x' }));
+  verificarExcluido(run, await auditarExcluido({ ...A.parseArgs([run, 'completa']), config: CONFIG_EXCL }));
+});
+
+test('auditar · excluido por repo_real aunque repo tenga nombre neutro', async () => {
+  const run = subcarpeta('run-neutro');
+  fs.writeFileSync(path.join(run, 'fuente.json'), JSON.stringify({ repo: path.join(path.parse(run).root, 'trabajo', 'otro-proyecto'), repo_real: path.join(path.parse(run).root, 'trabajo', 'CLINICA-DEMO', 'app') }));
   verificarExcluido(run, await auditarExcluido({ ...A.parseArgs([run, 'completa']), config: CONFIG_EXCL }));
 });
 
 test('auditar · con la lista configurada pero una carpeta que no coincide: corre igual que antes', async () => {
   const run = subcarpeta('run-neutro');
-  fs.writeFileSync(path.join(run, 'fuente.json'), JSON.stringify({ repo: path.join(path.parse(run).root, 'trabajo', 'otro-proyecto'), commit: 'x' }));
+  const repo = path.join(path.parse(run).root, 'trabajo', 'otro-proyecto');
+  fs.writeFileSync(path.join(run, 'fuente.json'), JSON.stringify({ repo, repo_real: repo, commit: 'x' }));
   assert.equal(await auditarExcluido({ ...A.parseArgs([run, 'completa']), config: CONFIG_EXCL }), 0);
   assert.ok(fs.existsSync(path.join(run, 'codex', 'llamada.json')), 'Codex debía ejecutarse');
   assert.equal(JSON.parse(fs.readFileSync(path.join(run, 'codex', 'resumen.json'), 'utf8')).estado, 'OK');
 });
 
 test('auditar · con la lista configurada, un origen no comprobable (sin fuente.json, sin repo o dañado) no se envía', async () => {
-  const casos = { 'sin fuente.json': null, 'fuente.json sin repo': '{"commit":"x"}', 'fuente.json con repo vacío': '{"repo":"  "}', 'fuente.json dañado': '{no json' };
+  const casos = { 'sin fuente.json': null, 'fuente.json sin repo': '{"commit":"x"}', 'fuente.json con repo vacío': '{"repo":"  "}', 'fuente.json dañado': '{no json', 'fuente.json sin repo_real': JSON.stringify({ repo: path.join(path.parse(E.dir).root, 'trabajo', 'otro-proyecto') }) };
   for (const [nombre, contenido] of Object.entries(casos)) {
     const run = subcarpeta('run-neutro');
     if (contenido !== null) fs.writeFileSync(path.join(run, 'fuente.json'), contenido);
@@ -279,8 +286,41 @@ test('auditar · con la lista configurada, un origen no comprobable (sin fuente.
     const r = JSON.parse(fs.readFileSync(path.join(run, 'codex', 'resumen.json'), 'utf8'));
     assert.equal(r.estado, 'EXCLUIDO', nombre);
     assert.match(r.motivo, /no se puede comprobar de qué carpeta salió la copia/, nombre);
+    assert.match(r.motivo, nombre === 'fuente.json sin repo_real' ? /repo_real.*crea un run nuevo/ : /repo.*crea un run nuevo/, nombre);
     assert.ok(!fs.existsSync(path.join(run, 'codex', 'llamada.json')), `${nombre}: Codex no debía ejecutarse`);
   }
+});
+
+test('auditar · una entrada con separadores avisa por la configuración real y no lanza Codex', async () => {
+  const run = subcarpeta('run-neutro');
+  const repo = path.join(path.parse(run).root, 'trabajo', 'otro-proyecto');
+  fs.writeFileSync(path.join(run, 'fuente.json'), JSON.stringify({ repo, repo_real: repo }));
+  const e = entornoTemporal('uaeh-auditor-codex-cfg-');
+  try {
+    e.escribir(path.join(e.uaehHome, 'uaeh.config.json'), JSON.stringify({ codex: { habilitado: true, excluirRepos: ['clientes/clinica'] } }));
+    const cargada = configLib.cargarConfig({ env: e.env });
+    const codigo = await auditarExcluido({ ...A.parseArgs([run, 'completa']), config: cargada.config, avisosConfig: cargada.avisos });
+    assert.equal(codigo, 3);
+    const r = JSON.parse(fs.readFileSync(path.join(run, 'codex', 'resumen.json'), 'utf8'));
+    assert.equal(r.estado, 'EXCLUIDO');
+    assert.match(r.motivo, /codex\.excluirRepos/);
+    assert.ok(!fs.existsSync(path.join(run, 'codex', 'llamada.json')));
+  } finally { e.limpiar(); }
+});
+
+test('auditar · --prompt personalizado en carpeta excluida se bloquea; la plantilla del plugin no excluye', async () => {
+  const run = subcarpeta('run-neutro');
+  const repo = path.join(path.parse(run).root, 'trabajo', 'otro-proyecto');
+  fs.writeFileSync(path.join(run, 'fuente.json'), JSON.stringify({ repo, repo_real: repo }));
+  const prompt = path.join(tmp(), 'clinica-demo', 'prompt.md');
+  fs.mkdirSync(path.dirname(prompt), { recursive: true });
+  fs.writeFileSync(prompt, 'Audita {{FUENTE}}');
+  verificarExcluido(run, await auditarExcluido({ ...A.parseArgs([run, 'completa', '--prompt', prompt]), config: CONFIG_EXCL }));
+  const control = subcarpeta('run-neutro');
+  fs.writeFileSync(path.join(control, 'fuente.json'), JSON.stringify({ repo, repo_real: repo }));
+  assert.equal(await auditarExcluido({ ...A.parseArgs([control, 'completa']), config: CONFIG_EXCL }), 0);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(control, 'codex', 'resumen.json'), 'utf8')).estado, 'OK');
+  assert.ok(fs.existsSync(path.join(control, 'codex', 'llamada.json')));
 });
 
 test('auditar · con la lista VACÍA un run sin repo en fuente.json corre como antes', async () => {
@@ -307,7 +347,8 @@ test('auditar · un aviso de configuración sobre codex.excluirRepos no se enví
 
 test('auditar · --amenazas dentro de una carpeta excluida: EXCLUIDO (run y repo de origen neutros)', async () => {
   const run = subcarpeta('run-neutro');
-  fs.writeFileSync(path.join(run, 'fuente.json'), JSON.stringify({ repo: path.join(path.parse(run).root, 'trabajo', 'otro-proyecto') }));
+  const repo = path.join(path.parse(run).root, 'trabajo', 'otro-proyecto');
+  fs.writeFileSync(path.join(run, 'fuente.json'), JSON.stringify({ repo, repo_real: repo }));
   const amenazas = path.join(tmp(), 'Clinica-Demo', 'docs', 'THREAT_MODEL.md');
   fs.mkdirSync(path.dirname(amenazas), { recursive: true });
   fs.writeFileSync(amenazas, 'amenazas');
