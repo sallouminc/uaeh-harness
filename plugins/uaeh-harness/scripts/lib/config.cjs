@@ -16,6 +16,7 @@
 //   UAEH_TZ              zona IANA                → la lee comun.zonaHoraria()
 'use strict';
 
+const fs = require('fs');
 const path = require('path');
 const comun = require(path.join(__dirname, 'comun.cjs'));
 
@@ -44,6 +45,7 @@ const CONFIG_DEFECTO = Object.freeze({
     },
     timeoutDiffMin: 10,
     timeoutCompletaMin: 40,
+    excluirRepos: [],
   },
   visual: { catalogo: '' },
   preflight: { jurisdiccion: '' },
@@ -149,6 +151,17 @@ function validar(config, avisos) {
       avisos.push(`codex.${clave} debe ser un número de minutos entre 1 y 240; se usa ${CONFIG_DEFECTO.codex[clave]}.`);
       c.codex = { ...c.codex, [clave]: CONFIG_DEFECTO.codex[clave] };
     }
+  }
+  if (!Array.isArray(c.codex.excluirRepos)) {
+    avisos.push('codex.excluirRepos debe ser una lista de textos; se usa una lista vacía.');
+    c.codex = { ...c.codex, excluirRepos: [] };
+  } else {
+    const validas = [];
+    for (const e of c.codex.excluirRepos) {
+      if (typeof e === 'string' && e.trim().length >= 3) validas.push(e.trim());
+      else avisos.push('codex.excluirRepos: una entrada no es texto de 3 o más caracteres; se descarta (excluiría casi todo por accidente).');
+    }
+    c.codex = { ...c.codex, excluirRepos: validas };
   }
   for (const [seccion, clave] of OBSOLETAS) {
     if (clave == null) { if (seccion in c) delete c[seccion]; continue; }
@@ -287,7 +300,31 @@ function modelosCodex(config) {
   return out;
 }
 
+// Carpetas cuyo código nunca debe salir a Codex (codex.excluirRepos). Recibe rutas candidatas y devuelve la entrada de la
+// configuración que coincide con alguna, o null. Coincide si la entrada (sin distinguir mayúsculas) está CONTENIDA en algún
+// segmento (nombre de carpeta) de la ruta resuelta; nunca cruza separadores. Sirve para rutas de Windows y de POSIX.
+function repoExcluidoCodex(rutas, config) {
+  const lista = config && config.codex && Array.isArray(config.codex.excluirRepos) ? config.codex.excluirRepos : [];
+  const entradas = lista.filter((e) => typeof e === 'string' && e.trim().length >= 3).map((e) => e.trim());
+  if (!entradas.length) return null;
+  for (const bruta of Array.isArray(rutas) ? rutas : [rutas]) {
+    if (typeof bruta !== 'string' || !bruta.trim()) continue;
+    // Se comprueban LAS DOS: la ruta tal como llega (con el nombre de un enlace o junction) y su ruta real.
+    const formas = [path.isAbsolute(bruta.trim()) ? path.resolve(bruta.trim()) : bruta.trim()];
+    try { formas.push(fs.realpathSync.native(bruta.trim())); } catch { /* no existe: solo la ruta dada */ }
+    for (const ruta of formas) {
+      const segmentos = ruta.split(/[\\/]+/).filter(Boolean).map((s) => s.toLowerCase());
+      for (const e of entradas) {
+        const x = e.toLowerCase();
+        if (segmentos.some((s) => s.includes(x))) return e;
+      }
+    }
+  }
+  return null;
+}
+
 module.exports = {
+  repoExcluidoCodex,
   NOMBRE_ESPEJO, CONFIG_DEFECTO, CATEGORIAS_DEFECTO, EXCLUIR_RUTAS_DEFECTO, EXCLUIR_EXTENSIONES_DEFECTO,
   rutaConfigDe, cargarConfig, politicaCommits, listaBlanca, clasificar, espejoHarness, rutaGitHooks, modelosCodex,
   topeCodexMin, OBSOLETAS,

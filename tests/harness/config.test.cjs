@@ -203,3 +203,68 @@ test('topeCodexMin: el de la configuración según el modo; valores inválidos c
   assert.equal(C.topeCodexMin({}, 'completa'), 40);
   assert.equal(C.topeCodexMin(null, 'diff'), 10);
 });
+
+test('codex.excluirRepos: por defecto vacía; una lista válida se conserva sin avisos', () => conCasa((e) => {
+  assert.deepEqual(enCasa(e, 'return { l: r.config.codex.excluirRepos, a: r.avisos }'), { l: [], a: [] });
+  escribirConfig(e, { codex: { excluirRepos: ['clinica-demo', ' proyecto-privado '] } });
+  assert.deepEqual(enCasa(e, 'return { l: r.config.codex.excluirRepos, a: r.avisos }'), { l: ['clinica-demo', 'proyecto-privado'], a: [] });
+}));
+
+test('codex.excluirRepos: si no es una lista da aviso y []', () => conCasa((e) => {
+  escribirConfig(e, { codex: { excluirRepos: 'clinica-demo' } });
+  const r = enCasa(e, 'return { l: r.config.codex.excluirRepos, a: r.avisos }');
+  assert.deepEqual(r.l, []);
+  assert.ok(r.a.some((a) => a.includes('codex.excluirRepos')), JSON.stringify(r.a));
+}));
+
+test('codex.excluirRepos: entradas vacías, cortas o que no son texto se descartan con aviso; las buenas se quedan', () => conCasa((e) => {
+  escribirConfig(e, { codex: { excluirRepos: ['', '  ', 'ab', ' x ', 7, null, 'clinica-demo'] } });
+  const r = enCasa(e, 'return { l: r.config.codex.excluirRepos, a: r.avisos }');
+  assert.deepEqual(r.l, ['clinica-demo']);
+  assert.equal(r.a.filter((a) => a.includes('codex.excluirRepos')).length, 6);
+}));
+
+test('repoExcluidoCodex: un enlace/junction cuenta por su NOMBRE y por su destino real', (t) => conCasa((e) => {
+  const cfg = { codex: { excluirRepos: ['clinica-demo'] } };
+  const real = (n) => { const d = path.join(e.dir, n); fs.mkdirSync(d, { recursive: true }); return d; };
+  const enlazar = (destino, enlace) => {
+    try { fs.symlinkSync(destino, enlace, process.platform === 'win32' ? 'junction' : 'dir'); return true; } catch (err) { t.skip(`el sistema no deja crear enlaces: ${err.code}`); return false; }
+  };
+  // nombre del enlace con la entrada, destino neutro
+  const neutro = real('destino-neutro');
+  const enlaceMalo = path.join(e.dir, 'clinica-demo-enlace');
+  if (!enlazar(neutro, enlaceMalo)) return;
+  assert.equal(configLib.repoExcluidoCodex([enlaceMalo], cfg), 'clinica-demo');
+  // inverso: nombre neutro que apunta a una carpeta cuyo nombre contiene la entrada
+  const excluida = real('Clinica-Demo-real');
+  const enlaceNeutro = path.join(e.dir, 'enlace-neutro');
+  if (!enlazar(excluida, enlaceNeutro)) return;
+  assert.equal(configLib.repoExcluidoCodex([enlaceNeutro], cfg), 'clinica-demo');
+  // control: un enlace neutro a un destino neutro no coincide
+  const otro = path.join(e.dir, 'otro-enlace');
+  if (!enlazar(neutro, otro)) return;
+  assert.equal(configLib.repoExcluidoCodex([otro], cfg), null);
+}));
+
+test('repoExcluidoCodex: coincide por segmento, sin distinguir mayúsculas, sin cruzar separadores', () => {
+  const C = configLib;
+  const cfg = (...l) => ({ codex: { excluirRepos: l } });
+  assert.equal(C.repoExcluidoCodex(['/datos/Clinica/run-3'], cfg('clinica')), 'clinica');
+  assert.equal(C.repoExcluidoCodex(['/copias/clinica-ola3'], cfg('clinica')), 'clinica');
+  assert.equal(C.repoExcluidoCodex(['/datos/otra/run-3'], cfg('clinica')), null);
+  assert.equal(C.repoExcluidoCodex(['/datos/CLINICA-demo/x'], cfg('Clinica-Demo')), 'Clinica-Demo');
+  // nunca cruza separadores: «datos/otra» no es un segmento
+  assert.equal(C.repoExcluidoCodex(['/datos/otra/run-3'], cfg('datos/otra')), null);
+  assert.equal(C.repoExcluidoCodex(['/datos/otra/run-3'], cfg('datos\\otra')), null);
+  // rutas de Windows y de POSIX, sin importar el sistema donde corra la prueba
+  assert.equal(C.repoExcluidoCodex(['C:\\Trabajo\\Clinica-Demo\\run-3'], cfg('clinica')), 'clinica');
+  assert.equal(C.repoExcluidoCodex(['C:\\Trabajo\\otra\\run-3'], cfg('clinica')), null);
+  // varias candidatas: basta una; la lista vacía o sin configuración da null
+  assert.equal(C.repoExcluidoCodex(['/a/b', '/c/clinica-x'], cfg('clinica')), 'clinica');
+  assert.equal(C.repoExcluidoCodex(['/datos/clinica'], cfg()), null);
+  assert.equal(C.repoExcluidoCodex(['/datos/clinica'], {}), null);
+  assert.equal(C.repoExcluidoCodex(['/datos/clinica'], null), null);
+  assert.equal(C.repoExcluidoCodex([], cfg('clinica')), null);
+  // una entrada demasiado corta no excluye nada aunque llegue a la función
+  assert.equal(C.repoExcluidoCodex(['/datos/clinica'], cfg('c', '')), null);
+});

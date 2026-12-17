@@ -217,6 +217,110 @@ test('auditar · sin consentimiento (codex.habilitado=false): NO_HABILITADO, có
   assert.ok(!fs.existsSync(path.join(run, 'codex', 'hallazgos.json')));
 });
 
+// ── Carpetas excluidas (codex.excluirRepos) ───────────────────────────────────────────
+
+const CONFIG_EXCL = { ...CONFIG, codex: { ...CONFIG.codex, excluirRepos: ['clinica-demo'] } };
+const subcarpeta = (nombre) => { const d = path.join(tmp(), nombre); fs.mkdirSync(path.join(d, 'fuente'), { recursive: true }); return d; };
+
+async function auditarExcluido(opts) {
+  let codigo;
+  await conCodexFalso(CODEX_QUE_RESPONDE, async () => { codigo = await silencio(() => A.auditar(opts)); });
+  return codigo;
+}
+function verificarExcluido(run, codigo) {
+  assert.equal(codigo, 3);
+  const r = JSON.parse(fs.readFileSync(path.join(run, 'codex', 'resumen.json'), 'utf8'));
+  assert.equal(r.estado, 'EXCLUIDO');
+  assert.match(r.motivo, /codex\.excluirRepos/);
+  assert.match(r.motivo, /clinica-demo/);
+  assert.ok(!fs.existsSync(path.join(run, 'codex', 'llamada.json')), 'Codex no debía ejecutarse');
+  assert.ok(!fs.existsSync(path.join(run, 'codex', 'cambios.patch')), 'no debía armarse el parche');
+  assert.ok(!fs.existsSync(path.join(run, 'codex', 'hallazgos.json')));
+}
+
+test('auditar · excluido por el nombre del run-dir (completa): EXCLUIDO, código 3 y Codex nunca se lanza', async () => {
+  const run = subcarpeta('Clinica-Demo-run');
+  verificarExcluido(run, await auditarExcluido({ ...A.parseArgs([run, 'completa']), config: CONFIG_EXCL }));
+});
+
+test('auditar · excluido por --repo (diff): EXCLUIDO, código 3, sin cambios.patch ni Codex', async () => {
+  const repo = path.join(tmp(), 'clinica-demo-app');
+  fs.mkdirSync(repo);
+  sh(repo, 'init', '-q');
+  fs.writeFileSync(path.join(repo, 'a.js'), 'uno\n');
+  sh(repo, 'add', '.'); sh(repo, 'commit', '-q', '-m', 'base');
+  const base = sh(repo, 'rev-parse', 'HEAD');
+  fs.writeFileSync(path.join(repo, 'a.js'), 'uno\ndos\n');
+  const run = subcarpeta('run-neutro');
+  verificarExcluido(run, await auditarExcluido({ ...A.parseArgs([run, 'diff', '--repo', repo, '--base', base]), config: CONFIG_EXCL }));
+});
+
+test('auditar · excluido solo por el campo repo de fuente.json (run-dir neutro, sin --repo)', async () => {
+  const run = subcarpeta('run-neutro');
+  fs.writeFileSync(path.join(run, 'fuente.json'), JSON.stringify({ repo: path.join(path.parse(run).root, 'trabajo', 'CLINICA-DEMO', 'app'), commit: 'x' }));
+  verificarExcluido(run, await auditarExcluido({ ...A.parseArgs([run, 'completa']), config: CONFIG_EXCL }));
+});
+
+test('auditar · con la lista configurada pero una carpeta que no coincide: corre igual que antes', async () => {
+  const run = subcarpeta('run-neutro');
+  fs.writeFileSync(path.join(run, 'fuente.json'), JSON.stringify({ repo: path.join(path.parse(run).root, 'trabajo', 'otro-proyecto'), commit: 'x' }));
+  assert.equal(await auditarExcluido({ ...A.parseArgs([run, 'completa']), config: CONFIG_EXCL }), 0);
+  assert.ok(fs.existsSync(path.join(run, 'codex', 'llamada.json')), 'Codex debía ejecutarse');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(run, 'codex', 'resumen.json'), 'utf8')).estado, 'OK');
+});
+
+test('auditar · con la lista configurada, un origen no comprobable (sin fuente.json, sin repo o dañado) no se envía', async () => {
+  const casos = { 'sin fuente.json': null, 'fuente.json sin repo': '{"commit":"x"}', 'fuente.json con repo vacío': '{"repo":"  "}', 'fuente.json dañado': '{no json' };
+  for (const [nombre, contenido] of Object.entries(casos)) {
+    const run = subcarpeta('run-neutro');
+    if (contenido !== null) fs.writeFileSync(path.join(run, 'fuente.json'), contenido);
+    const codigo = await auditarExcluido({ ...A.parseArgs([run, 'completa']), config: CONFIG_EXCL });
+    assert.equal(codigo, 3, nombre);
+    const r = JSON.parse(fs.readFileSync(path.join(run, 'codex', 'resumen.json'), 'utf8'));
+    assert.equal(r.estado, 'EXCLUIDO', nombre);
+    assert.match(r.motivo, /no se puede comprobar de qué carpeta salió la copia/, nombre);
+    assert.ok(!fs.existsSync(path.join(run, 'codex', 'llamada.json')), `${nombre}: Codex no debía ejecutarse`);
+  }
+});
+
+test('auditar · con la lista VACÍA un run sin repo en fuente.json corre como antes', async () => {
+  const run = subcarpeta('run-neutro');
+  fs.writeFileSync(path.join(run, 'fuente.json'), '{"commit":"x"}');
+  assert.equal(await auditarExcluido({ ...A.parseArgs([run, 'completa']), config: CONFIG }), 0);
+  assert.ok(fs.existsSync(path.join(run, 'codex', 'llamada.json')));
+});
+
+test('auditar · un aviso de configuración sobre codex.excluirRepos no se envía: EXCLUIDO, código 3, Codex nunca se lanza', async () => {
+  const run = subcarpeta('run-neutro');
+  fs.writeFileSync(path.join(run, 'fuente.json'), JSON.stringify({ repo: path.join(path.parse(run).root, 'trabajo', 'otro-proyecto') }));
+  const aviso = 'codex.excluirRepos debe ser una lista de textos; se usa una lista vacía.';
+  const codigo = await auditarExcluido({ ...A.parseArgs([run, 'completa']), config: CONFIG, avisosConfig: ['otro aviso ajeno', aviso] });
+  assert.equal(codigo, 3);
+  const r = JSON.parse(fs.readFileSync(path.join(run, 'codex', 'resumen.json'), 'utf8'));
+  assert.equal(r.estado, 'EXCLUIDO');
+  assert.match(r.motivo, /no es válida/);
+  assert.ok(r.motivo.includes(aviso));
+  assert.ok(!fs.existsSync(path.join(run, 'codex', 'llamada.json')));
+  // un aviso de otra clave no frena
+  assert.equal(await auditarExcluido({ ...A.parseArgs([subcarpeta('run-neutro-2'), 'completa']), config: CONFIG, avisosConfig: ['codex.timeoutDiffMin debe ser un número'] }), 0);
+});
+
+test('auditar · --amenazas dentro de una carpeta excluida: EXCLUIDO (run y repo de origen neutros)', async () => {
+  const run = subcarpeta('run-neutro');
+  fs.writeFileSync(path.join(run, 'fuente.json'), JSON.stringify({ repo: path.join(path.parse(run).root, 'trabajo', 'otro-proyecto') }));
+  const amenazas = path.join(tmp(), 'Clinica-Demo', 'docs', 'THREAT_MODEL.md');
+  fs.mkdirSync(path.dirname(amenazas), { recursive: true });
+  fs.writeFileSync(amenazas, 'amenazas');
+  verificarExcluido(run, await auditarExcluido({ ...A.parseArgs([run, 'completa', '--amenazas', amenazas]), config: CONFIG_EXCL }));
+});
+
+test('auditar · habilitado=false sigue ganando NO_HABILITADO aunque la carpeta esté excluida', async () => {
+  const run = subcarpeta('clinica-demo-run');
+  const config = { ...CONFIG_EXCL, codex: { ...CONFIG_EXCL.codex, habilitado: false } };
+  assert.equal(await auditarExcluido({ ...A.parseArgs([run, 'completa']), config }), 3);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(run, 'codex', 'resumen.json'), 'utf8')).estado, 'NO_HABILITADO');
+});
+
 test('auditar · sin carpeta fuente: FALLÓ, código 2 y resumen.json escrito, sin llamar a Codex', async () => {
   const run = tmp();
   const opts = { ...A.parseArgs([run, 'completa']), config: CONFIG };

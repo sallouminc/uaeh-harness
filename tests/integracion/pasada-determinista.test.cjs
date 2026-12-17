@@ -127,6 +127,7 @@ describe('pasada completa sobre un repo de juguete (escáneres reales)', { skip:
     assert.ok(fs.existsSync(path.join(f, 'server.js')));
     const meta = JSON.parse(fs.readFileSync(path.join(runA, 'fuente.json'), 'utf8'));
     assert.equal(meta.commit, commit1);
+    assert.equal(fs.realpathSync.native(meta.repo), fs.realpathSync.native(repo), 'fuente.json guarda el repo de origen');
     assert.equal(meta.sucio, true);
     assert.ok(meta.omitidos.some((o) => o.ruta === '.env'));
     assert.match(meta.sha256_lista, /^[0-9a-f]{64}$/);

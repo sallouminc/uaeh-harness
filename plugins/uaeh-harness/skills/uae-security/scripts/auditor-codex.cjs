@@ -9,7 +9,9 @@
  *
  * Solo audita con consentimiento: si `codex.habilitado` no es true en uaeh.config.json sale con 3 (NO_HABILITADO) sin
  * lanzar Codex. --probar-sandbox no envía código del usuario (una carpeta de juguete) y corre igual.
- * Códigos: 0 OK · 2 FALLÓ · 3 NO_HABILITADO · 64 uso incorrecto.
+ * Si el run-dir, --repo o el repo de origen (fuente.json) caen en una carpeta de `codex.excluirRepos`, sale con 3 (EXCLUIDO)
+ * antes de armar el parche o lanzar Codex: ese código nunca sale a un tercero.
+ * Códigos: 0 OK · 2 FALLÓ · 3 NO_HABILITADO o EXCLUIDO (esa pieza no corre) · 64 uso incorrecto.
  * <nivel> = profundo | equilibrado (por defecto) | rapido; alias aceptados: astra = profundo, sol = equilibrado.
  * El modelo y el esfuerzo de cada nivel salen de `codex.modelos` en uaeh.config.json (scripts/lib/config.cjs).
  * Trabaja sobre <run-dir>/fuente/ (copia limpia creada por otro script). Escribe en <run-dir>/codex/.
@@ -273,15 +275,41 @@ async function auditar(opts) {
     console.log(`Codex ${m.modelo} (${m.esfuerzo}) modo ${opts.modo}`);
     console.log(`Duracion ${resumen.duracion_s}s, hallazgos ${resumen.n_hallazgos ?? 0}`);
     console.log(`Estado ${estado}${motivo ? ': ' + motivo : ''}`);
-    return estado === 'OK' ? 0 : estado === 'NO_HABILITADO' ? 3 : 2;
+    return estado === 'OK' ? 0 : estado === 'NO_HABILITADO' || estado === 'EXCLUIDO' ? 3 : 2;
   };
 
   try {
     // Consentimiento: Codex manda la copia limpia del repo a OpenAI. Sin codex.habilitado=true no corre (código 3: no se
     // auditó nada, UNKNOWN para esa pieza; nunca un PASS). Se habilita con instalar.cjs puertas codex --consiento --aplicar.
-    const config = opts.config || configLib.cargarConfig().config;
+    // Configuración real (con sus avisos) o la inyectada por pruebas (opts.config + opts.avisosConfig).
+    let config = opts.config;
+    let avisosConfig = opts.avisosConfig || [];
+    if (!config) { const r = configLib.cargarConfig(); config = r.config; avisosConfig = r.avisos || []; }
     if (!config.codex || config.codex.habilitado !== true) {
       return terminar('NO_HABILITADO', 'codex.habilitado=false en uaeh.config.json: sin consentimiento no se envía el código a OpenAI (para habilitarlo: instalar.cjs puertas codex --consiento --aplicar)');
+    }
+    // Carpetas excluidas (codex.excluirRepos): su código no sale a un tercero. Se mira el run-dir, --repo (diff) y el repo de
+    // origen que anotó la pasada determinista en fuente.json. Mismo código 3: esa pieza no corre ni se reintenta.
+    // Falla cerrado: una lista mal escrita, o un origen que no se puede comprobar con la lista puesta, no se envía.
+    const avisoLista = avisosConfig.find((a) => a.includes('codex.excluirRepos'));
+    if (avisoLista) {
+      return terminar('EXCLUIDO', `codex.excluirRepos de uaeh.config.json no es válida: ${avisoLista}; corrígela antes de enviar código a OpenAI`);
+    }
+    const candidatas = [opts.runDir];
+    if (opts.repo) candidatas.push(opts.repo);
+    if (opts.amenazas) candidatas.push(path.resolve(opts.amenazas));
+    let repoOrigen = null;
+    try {
+      const meta = JSON.parse(fs.readFileSync(path.join(opts.runDir, 'fuente.json'), 'utf8'));
+      if (meta && typeof meta.repo === 'string' && meta.repo.trim()) repoOrigen = meta.repo;
+    } catch { /* sin fuente.json legible */ }
+    if (repoOrigen) candidatas.push(repoOrigen);
+    const excluida = configLib.repoExcluidoCodex(candidatas, config);
+    if (excluida) {
+      return terminar('EXCLUIDO', `la carpeta está en codex.excluirRepos de uaeh.config.json («${excluida}»): su código no se envía a OpenAI`);
+    }
+    if (!repoOrigen && Array.isArray(config.codex.excluirRepos) && config.codex.excluirRepos.length > 0) {
+      return terminar('EXCLUIDO', 'no se puede comprobar de qué carpeta salió la copia (falta `repo` en fuente.json): con codex.excluirRepos configurado no se envía; crea un run nuevo con la pasada determinista');
     }
     if (!fs.existsSync(fuente)) return terminar('FALLÓ', `no existe ${fuente}`);
     // Tope: --timeout-min manda; si no, el de la configuración según el modo (codex.timeoutDiffMin | codex.timeoutCompletaMin).

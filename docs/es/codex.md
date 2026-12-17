@@ -21,6 +21,7 @@ Versión mínima: **0.163.0** (constante `CODEX_MINIMO` de `plugins/uaeh-harness
 Usar Codex como auditor **envía a OpenAI una copia limpia del repositorio auditado**. Por eso:
 
 - `codex.habilitado` vale `false` por defecto. Con ese valor, `auditor-codex.cjs` sale con código 3 (`NO_HABILITADO`) sin lanzar Codex ni enviar nada.
+- `codex.excluirRepos` (lista de textos, vacía por defecto) declara carpetas cuyo código nunca debe salir: si el nombre de una carpeta de la ruta del run, de `--repo` o del repo de origen contiene una entrada (sin distinguir mayúsculas), el auditor sale con código 3 (`EXCLUIDO`) sin lanzar Codex. Con la lista configurada, una copia de origen no comprobable (falta `repo` en `fuente.json`) o una lista mal escrita tampoco se envían.
 - Habilitar (escribe `codex.habilitado=true` y la fecha en `codex.consentimiento`, con respaldo):
 
   ```

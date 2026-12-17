@@ -40,7 +40,8 @@
       "rapido": { "modelo": "gpt-6-luna", "esfuerzo": "medium" }
     },
     "timeoutDiffMin": 10,
-    "timeoutCompletaMin": 40
+    "timeoutCompletaMin": 40,
+    "excluirRepos": []
   },
   "visual": { "catalogo": "" },
   "preflight": { "jurisdiccion": "" }
