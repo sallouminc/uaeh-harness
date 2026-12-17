@@ -185,6 +185,24 @@ test('sin motor de Linux · herramientas de Linux NO_INSTALADA → UNKNOWN (3); 
   assert.ok(!salida.includes(token) && !salida.includes('privada-no-sale'));
 });
 
+test('fuente.json · con un enlace como repo, repo conserva el nombre del enlace y repo_real es el destino real', (t) => {
+  if (!hayPython(t)) return;
+  const real = path.join(E.dir, 'repo-destino-real');
+  fs.mkdirSync(real, { recursive: true });
+  fs.writeFileSync(path.join(real, 'app.js'), 'console.log(1);\n');
+  git(real, ['init', '-q'], E.env);
+  git(real, ['add', '-A'], E.env);
+  git(real, ['commit', '-q', '-m', 'inicial'], E.env);
+  const enlace = path.join(E.dir, 'enlace-al-repo');
+  try { fs.symlinkSync(real, enlace, process.platform === 'win32' ? 'junction' : 'dir'); } catch (err) { t.skip(`el sistema no deja crear enlaces: ${err.code}`); return; }
+  const run = path.join(E.dir, 'corridas', 'run-enlace');
+  spawnSync(process.execPath, [SCRIPT, enlace, run], { encoding: 'utf8', env: { ...E.env, UAEH_WSL_DISTRO: 'uaeh-distro-inexistente' }, timeout: 20 * 60 * 1000 });
+  const meta = JSON.parse(fs.readFileSync(path.join(run, 'fuente.json'), 'utf8'));
+  assert.equal(meta.repo, path.resolve(enlace), 'repo conserva el nombre del enlace');
+  assert.equal(meta.repo_real, fs.realpathSync.native(real), 'repo_real es el destino real');
+  assert.notEqual(meta.repo, meta.repo_real);
+});
+
 test('cyber-neo · si no revisa ningún archivo (ruta del run con una carpeta que salta) queda FALLÓ, no «sin hallazgos»', (t) => {
   if (!hayPython(t)) return;
   const repo = path.join(E.dir, 'repo-build');

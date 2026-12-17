@@ -267,6 +267,17 @@ test('auditar · excluido por repo_real aunque repo tenga nombre neutro', async 
   verificarExcluido(run, await auditarExcluido({ ...A.parseArgs([run, 'completa']), config: CONFIG_EXCL }));
 });
 
+test('auditar · <run>/fuente es un enlace hacia una carpeta excluida: EXCLUIDO, código 3 y Codex nunca se lanza', async (t) => {
+  const run = subcarpeta('run-neutro');
+  const destino = path.join(tmp(), 'Clinica-Demo-real');
+  fs.mkdirSync(destino, { recursive: true });
+  fs.rmdirSync(path.join(run, 'fuente'));
+  try { fs.symlinkSync(destino, path.join(run, 'fuente'), process.platform === 'win32' ? 'junction' : 'dir'); } catch (err) { t.skip(`el sistema no deja crear enlaces: ${err.code}`); return; }
+  const neutro = path.join(path.parse(run).root, 'trabajo', 'otro-proyecto');
+  fs.writeFileSync(path.join(run, 'fuente.json'), JSON.stringify({ repo: neutro, repo_real: neutro, commit: 'x' }));
+  verificarExcluido(run, await auditarExcluido({ ...A.parseArgs([run, 'completa']), config: CONFIG_EXCL }));
+});
+
 test('auditar · con la lista configurada pero una carpeta que no coincide: corre igual que antes', async () => {
   const run = subcarpeta('run-neutro');
   const repo = path.join(path.parse(run).root, 'trabajo', 'otro-proyecto');
@@ -277,7 +288,7 @@ test('auditar · con la lista configurada pero una carpeta que no coincide: corr
 });
 
 test('auditar · con la lista configurada, un origen no comprobable (sin fuente.json, sin repo o dañado) no se envía', async () => {
-  const casos = { 'sin fuente.json': null, 'fuente.json sin repo': '{"commit":"x"}', 'fuente.json con repo vacío': '{"repo":"  "}', 'fuente.json dañado': '{no json', 'fuente.json sin repo_real': JSON.stringify({ repo: path.join(path.parse(E.dir).root, 'trabajo', 'otro-proyecto') }) };
+  const casos = { 'sin fuente.json': null, 'fuente.json sin repo': '{"commit":"x"}', 'fuente.json con repo vacío': '{"repo":"  "}', 'fuente.json dañado': '{no json', 'fuente.json sin repo_real': JSON.stringify({ repo: path.join(path.parse(E.dir).root, 'trabajo', 'otro-proyecto') }), 'fuente.json con repo_real null': JSON.stringify({ repo: path.join(path.parse(E.dir).root, 'trabajo', 'otro-proyecto'), repo_real: null }) };
   for (const [nombre, contenido] of Object.entries(casos)) {
     const run = subcarpeta('run-neutro');
     if (contenido !== null) fs.writeFileSync(path.join(run, 'fuente.json'), contenido);
@@ -286,7 +297,7 @@ test('auditar · con la lista configurada, un origen no comprobable (sin fuente.
     const r = JSON.parse(fs.readFileSync(path.join(run, 'codex', 'resumen.json'), 'utf8'));
     assert.equal(r.estado, 'EXCLUIDO', nombre);
     assert.match(r.motivo, /no se puede comprobar de qué carpeta salió la copia/, nombre);
-    assert.match(r.motivo, nombre === 'fuente.json sin repo_real' ? /repo_real.*crea un run nuevo/ : /repo.*crea un run nuevo/, nombre);
+    assert.match(r.motivo, nombre.includes('repo_real') ? /repo_real.*crea un run nuevo/ : /repo.*crea un run nuevo/, nombre);
     assert.ok(!fs.existsSync(path.join(run, 'codex', 'llamada.json')), `${nombre}: Codex no debía ejecutarse`);
   }
 });

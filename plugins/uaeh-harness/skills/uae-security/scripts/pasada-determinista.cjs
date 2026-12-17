@@ -186,8 +186,11 @@ function copiaLimpia(repo, run, fuente) {
   const commit = head.codigo === 0 ? head.stdout.trim() : 'sin-commits';
   const stt = git(repo, ['status', '--porcelain']);
   const sucio = stt.codigo === 0 ? stt.stdout.trim().length > 0 : true;
+  // Sin respaldo a la ruta dada: si no se pudo resolver, repo_real queda null y el auditor de Codex no envía esta copia (falla cerrado).
+  let repoReal = null;
+  try { repoReal = fs.realpathSync.native(repo); } catch { /* no resuelta */ }
   const meta = {
-    repo: path.resolve(repo), repo_real: (() => { try { return fs.realpathSync.native(repo); } catch { return path.resolve(repo); } })(),
+    repo: path.resolve(repo), repo_real: repoReal,
     commit, sucio, archivos: copiados.length, omitidos, configs_escaner_del_repo: configsRepo.sort(),
     sha256_lista: sha256(copiados.join('\n')),
     generado: ahoraLocal(),

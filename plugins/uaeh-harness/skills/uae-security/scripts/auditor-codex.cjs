@@ -288,14 +288,14 @@ async function auditar(opts) {
     if (!config.codex || config.codex.habilitado !== true) {
       return terminar('NO_HABILITADO', 'codex.habilitado=false en uaeh.config.json: sin consentimiento no se envía el código a OpenAI (para habilitarlo: instalar.cjs puertas codex --consiento --aplicar)');
     }
-    // Carpetas excluidas (codex.excluirRepos): su código no sale a un tercero. Se mira el run-dir, --repo (diff) y el repo de
+    // Carpetas excluidas (codex.excluirRepos): su código no sale a un tercero. Se mira el run-dir, su carpeta fuente (la que Codex abre), --repo (diff) y el repo de
     // origen que anotó la pasada determinista en fuente.json. Mismo código 3: esa pieza no corre ni se reintenta.
     // Falla cerrado: una lista mal escrita, o un origen que no se puede comprobar con la lista puesta, no se envía.
     const avisoLista = avisosConfig.find((a) => a.includes('codex.excluirRepos'));
     if (avisoLista) {
       return terminar('EXCLUIDO', `codex.excluirRepos de uaeh.config.json no es válida: ${avisoLista}; corrígela antes de enviar código a OpenAI`);
     }
-    const candidatas = [opts.runDir];
+    const candidatas = [opts.runDir, fuente];
     if (opts.repo) candidatas.push(opts.repo);
     if (opts.amenazas) candidatas.push(path.resolve(opts.amenazas));
     if (opts.prompt && path.resolve(opts.prompt) !== path.resolve(PROMPT_DEFECTO)) candidatas.push(path.resolve(opts.prompt));
