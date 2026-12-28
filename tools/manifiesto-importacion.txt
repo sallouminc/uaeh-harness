@@ -229,6 +229,34 @@ plugins/uaeh-harness/scripts/uaeh-runs.cjs
 plugins/uaeh-harness/skills/doctor/SKILL.md
 plugins/uaeh-harness/wsl/estado.sh
 plugins/uaeh-harness/wsl/desinstalar.sh
+# 1.0.5: censo de capacidades, selector y catalogo de controles (43 criterios CTRL-NN y 54 pruebas T-NN) que la
+# auditoria carga por partes; redactado para este repositorio a partir de una guia interna, sin nombres propios.
+plugins/uaeh-harness/skills/uae-security/scripts/censo-capacidades.cjs
+plugins/uaeh-harness/skills/uae-security/scripts/seleccionar-controles.cjs
+plugins/uaeh-harness/skills/uae-security/controles/LEEME.md
+plugins/uaeh-harness/skills/uae-security/controles/abuso-y-negocio.md
+plugins/uaeh-harness/skills/uae-security/controles/archivos.md
+plugins/uaeh-harness/skills/uae-security/controles/base-cadena.md
+plugins/uaeh-harness/skills/uae-security/controles/base.md
+plugins/uaeh-harness/skills/uae-security/controles/cliente-movil.md
+plugins/uaeh-harness/skills/uae-security/controles/cuentas-y-acceso.md
+plugins/uaeh-harness/skills/uae-security/controles/datos.md
+plugins/uaeh-harness/skills/uae-security/controles/fuentes.md
+plugins/uaeh-harness/skills/uae-security/controles/ia.md
+plugins/uaeh-harness/skills/uae-security/controles/indice.json
+plugins/uaeh-harness/skills/uae-security/controles/integraciones.md
+plugins/uaeh-harness/skills/uae-security/controles/operacion.md
+plugins/uaeh-harness/skills/uae-security/controles/perfil-automatizaciones.md
+plugins/uaeh-harness/skills/uae-security/controles/perfil-escritorio-extensiones.md
+plugins/uaeh-harness/skills/uae-security/controles/perfil-firebase.md
+plugins/uaeh-harness/skills/uae-security/controles/perfil-flutter-movil.md
+plugins/uaeh-harness/skills/uae-security/controles/perfil-frontend-web.md
+plugins/uaeh-harness/skills/uae-security/controles/perfil-node-express.md
+plugins/uaeh-harness/skills/uae-security/controles/perfil-postgresql.md
+plugins/uaeh-harness/skills/uae-security/controles/perfil-reservas-pagos.md
+plugins/uaeh-harness/skills/uae-security/controles/portafolio.md
+plugins/uaeh-harness/skills/uae-security/controles/pruebas.json
+plugins/uaeh-harness/skills/uae-security/controles/web.md
 
 [grandes-permitidos]
 # Recursos originales de identidad: maestro raster y guía visual con fuentes incrustadas.

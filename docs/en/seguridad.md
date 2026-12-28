@@ -14,6 +14,24 @@ This page describes the layer 3 security gate (`/uaeh-harness:uae-security`): wh
 
 The full syntax is `[quick|standard|deep|diff <base>|incremental <categorías>|reprobar <id>|lanzamiento] [ruta-repo]`. **The full audit is never triggered on its own**: it runs on request or as a blocking step before a release with sensitive data.
 
+## Capability census and controls
+
+Before any agent, and at no token cost, full and incremental audits take a census of what the repository has (`censo-capacidades.cjs`) and save it in `docs/harness/CAPACIDADES.json`, which is reused while its fingerprint does not change. With that census, `seleccionar-controles.cjs` sorts the 43 controls of the catalogue into three states:
+
+| State | Meaning |
+|---|---|
+| `APLICA` | applies: it is audited |
+| `NO_APLICA_CON_EVIDENCIA` | does not apply: out of scope, with its reason written down |
+| `POR_DETERMINAR` | undetermined: a capability is still unknown; **it is audited anyway**: unknown does not mean not applicable |
+
+A capability that cannot be detected automatically is set once (`--fijar` = set), with its evidence, and is kept:
+
+```
+node "<plugin>/skills/uae-security/scripts/censo-capacidades.cjs" <repo> --fijar <capacidad>=<SI|NO> --evidencia "<texto>"
+```
+
+The audit does not apply the controls: it checks them. Fixes go through `uae-loop`.
+
 ## The order of work
 
 1. **Deterministic pass** (no model, zero tokens), always first. It creates a clean copy of the repository (without `.env*` files, except `.env.example`, `.env.sample` and `.env.template`, which hold no real values; without symbolic links, without files over 5 MB and without the repository's own scanner configurations, so that a repo cannot switch the scanners off) and runs:

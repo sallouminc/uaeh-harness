@@ -145,9 +145,9 @@ test('uae-builder: es el único que escribe, y no niega herramientas', () => {
   assert.deepEqual(a.negadas, []);
 });
 
-test('modelo y esfuerzo de cada agente (security y architect en el modelo profundo; el resto en el económico)', () => {
+test('modelo y esfuerzo de cada agente (security hereda el de la sesión; architect en el modelo profundo; el resto en el económico)', () => {
   const esperado = {
-    'uae-security': ['opus', 'high'], 'uae-architect': ['opus', 'high'],
+    'uae-security': ['inherit', 'high'], 'uae-architect': ['opus', 'high'],
     'uae-verifier': ['sonnet', 'high'], 'uae-builder': ['sonnet', 'medium'], 'uae-triage': ['sonnet', 'low'],
   };
   for (const [nombre, [modelo, esfuerzo]] of Object.entries(esperado)) {

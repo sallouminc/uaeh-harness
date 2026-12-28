@@ -36,7 +36,7 @@ Tarea: $ARGUMENTS
 5. **Congela el estado.** Commit de trabajo en la rama de la tarea (mensaje que sigue la política de commits del usuario: `commits.credito` y `commits.firma` de `uaeh.config.json`); si el proyecto no lo admite, no edites nada mientras revisan. Los revisores miran ese estado exacto.
 6. **Revisión en paralelo — en UN solo mensaje**, los dos en segundo plano:
    - **`uaeh-harness:uae-verifier`** (siempre).
-   - **`uaeh-harness:uae-security`** si toca dinero o cuentas → si la capa 3 está instalada, sigue `/uaeh-harness:uae-security diff <commit base>` (la pasada determinista y Codex arrancan antes, en segundo plano; el agente sale en el mismo mensaje que el verificador); si no, `uaeh-harness:uae-security` revisa el diff sin caja de arena y sus hallazgos quedan `needs_validation`.
+   - **`uaeh-harness:uae-security`** si toca dinero o cuentas → si la capa 3 está instalada, sigue `/uaeh-harness:uae-security diff <commit base>` (la pasada determinista y Codex arrancan antes, en segundo plano; el agente sale en el mismo mensaje que el verificador); si no, `uaeh-harness:uae-security` revisa el diff sin caja de arena y sus hallazgos quedan `needs_validation`. El agente hereda el modelo de la sesión: si la sesión corre en un modelo menor que Opus, se lanza con `model:"opus"`.
    - **Sello:** toma la foto antes de lanzarlos (imprime un id) y compárala cuando terminen los dos; además, cada revisor tiene su foto automática por agente.
      ```
      node "${CLAUDE_PLUGIN_ROOT}/scripts/uaeh-integridad.cjs" foto <repo>

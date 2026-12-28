@@ -6,6 +6,18 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).\
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto se rige por el [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.0.5] - 2026-12-28
+
+### Added / Añadido
+
+- `uaeh-harness` 1.0.5, security gate: a catalogue of 43 controls (`CTRL-01` to `CTRL-43`) and 54 acceptance tests (`T-01` to `T-54`), loaded in parts: each agent receives only the cards of its unit. A deterministic capability census (`censo-capacidades.cjs`, zero tokens, with a fingerprint) and a selector (`seleccionar-controles.cjs`) mark each control as applicable, not applicable with evidence or undetermined; unknown never means not applicable, and undetermined controls are audited. The agent budget of a run is proportional to the applicable fraction (never below 40 % of the profile).\
+  `uaeh-harness` 1.0.5, puerta de seguridad: catálogo de 43 controles (`CTRL-01` a `CTRL-43`) y 54 pruebas de aceptación (`T-01` a `T-54`), cargado por partes: cada agente recibe solo las fichas de su unidad. Un censo de capacidades determinista (`censo-capacidades.cjs`, cero tokens, con huella) y un selector (`seleccionar-controles.cjs`) marcan cada control como aplica, no aplica con evidencia o por determinar; desconocido nunca equivale a no aplica y lo que queda por determinar se audita. El presupuesto de agentes de la corrida es proporcional a la fracción aplicable (nunca menos del 40 % del perfil).
+
+### Changed / Cambiado
+
+- `uaeh-harness` 1.0.5, `uae-security` agent: `model: inherit` instead of `opus`. The judgement roles of the gate inherit the session model; if the session runs on a model below Opus, the skill launches them with `model:"opus"`.\
+  `uaeh-harness` 1.0.5, agente `uae-security`: `model: inherit` en lugar de `opus`. Los roles de juicio de la puerta heredan el modelo de la sesión; si la sesión corre en un modelo menor que Opus, la skill los lanza con `model:"opus"`.
+
 ## [1.0.4] - 2026-12-17
 
 ### Fixed / Corregido

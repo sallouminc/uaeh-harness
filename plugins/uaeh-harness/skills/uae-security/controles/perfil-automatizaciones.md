@@ -1,0 +1,13 @@
+# Perfil: Automatizaciones, integraciones, plugins y workers
+Criterio de auditoría. La auditoría no modifica el repositorio: cada control se reporta como `APLICA`, `NO_APLICA_CON_EVIDENCIA` o `POR_DETERMINAR`, y lo que falle se registra como hallazgo `SEC-NNN`.
+
+Cada integración necesita una identidad, origen, proyecto, cuenta destino, operaciones y datos autorizados. Separa credenciales por propósito/ambiente según el proveedor y cifra su almacenamiento cuando corresponda. No expongas un token de múltiples clientes a un workflow controlado por uno solo.
+
+- Usa el SDK y flujo de autorización oficial que corresponda al tipo de cliente; valida retorno, protección de la transacción y vinculación de la cuenta. En authorization code para clientes públicos, exige PKCE con `S256`; también se recomienda para clientes confidenciales. Comprueba `state`/`nonce` y su vinculación cuando formen parte del flujo, sin valores constantes ni degradación silenciosa. No aceptes una cuenta externa elegida sólo por un ID enviado por el cliente. [OAuth Security BCP][S78].
+- Trata plantillas, payloads, páginas, correos y salidas del modelo como datos no confiables. Prefiere acciones tipadas con esquema y capacidades específicas; evita evaluar código, instalar paquetes o ejecutar shell de forma genérica. Si la función legítima ejecuta código de usuarios, aísla proceso, red, recursos, identidad y secretos con una frontera adecuada y pruebas propias.
+- Verifica destinatario/destino y finalidad antes de cada efecto sensible. Un cambio de texto no debe transformar una acción autorizada sobre un recurso en una acción sobre otro. Usa listas de destinos permitidos cuando el dominio lo permita y los controles de SSRF cuando el destino sea dinámico.
+- Limita concurrencia, tiempo, costo y profundidad de encadenamiento. Protege tanto al productor como al consumidor de una cola; reintentos y dead-letter queues necesitan acceso y retención definidos.
+- Diferencia trabajo aún dependiente de permisos delegados de una obligación de negocio ya confirmada. Revalida el primero al ejecutar; no canceles automáticamente un pago/reserva confirmados porque una sesión terminó. Define cómo terminar o conciliar los trabajos al revocar una integración.
+- Si un agente IA usa herramientas/MCP, aplica además CTRL-27 a CTRL-30: el modelo no es la autoridad de permisos ni puede aprobar sus propias ampliaciones de alcance.
+
+**Pruebas mínimas:** T-16/T-17, T-20, T-26 y T-35/T-46 cuando correspondan. Para protocolos específicos, consulta su documentación de seguridad oficial y demuestra el aislamiento con la integración real de prueba. [MCP Security][S40], [Autorización][S17].

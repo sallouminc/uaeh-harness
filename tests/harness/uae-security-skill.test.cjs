@@ -97,6 +97,12 @@ test('uae-security: conserva las 4 garantías, los modos, los estados y las regl
   assert.doesNotMatch(SKILL, /no probado/);
 });
 
+test('uae-security: nombra el censo, el selector, sus salidas y que desconocido no es «no aplica»', () => {
+  for (const nombre of ['censo-capacidades.cjs', 'seleccionar-controles.cjs', 'controles-aplicables.json', 'desconocido nunca equivale a no aplica']) {
+    assert.ok(SKILL.includes(nombre), `SKILL.md no nombra «${nombre}»`);
+  }
+});
+
 // ── Rutas del plugin ───────────────────────────────────────────────────────────────────
 
 test('uae-security: las rutas con ${CLAUDE_PLUGIN_ROOT} van entre comillas dobles cuando son argumento de node y existen', () => {

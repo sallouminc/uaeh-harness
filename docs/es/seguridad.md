@@ -14,6 +14,24 @@ Esta página describe la puerta de seguridad de la capa 3 (`/uaeh-harness:uae-se
 
 La sintaxis completa es `[quick|standard|deep|diff <base>|incremental <categorías>|reprobar <id>|lanzamiento] [ruta-repo]`. **La auditoría completa nunca se dispara sola**: se corre a pedido o como paso bloqueante antes de un lanzamiento con datos sensibles.
 
+## Censo de capacidades y controles
+
+Antes de cualquier agente, y sin gastar tokens, las auditorías completas e incrementales hacen un censo de lo que el repositorio tiene (`censo-capacidades.cjs`) y lo guardan en `docs/harness/CAPACIDADES.json`, que se reutiliza mientras su huella no cambie. Con ese censo, `seleccionar-controles.cjs` separa los 43 controles del catálogo en tres estados:
+
+| Estado | Significado |
+|---|---|
+| `APLICA` | se audita |
+| `NO_APLICA_CON_EVIDENCIA` | queda fuera de alcance, con su motivo escrito |
+| `POR_DETERMINAR` | falta saber una capacidad; **se audita igual**: desconocido no es «no aplica» |
+
+Una capacidad que no se detecta sola se fija una vez, con su evidencia, y queda guardada:
+
+```
+node "<plugin>/skills/uae-security/scripts/censo-capacidades.cjs" <repo> --fijar <capacidad>=<SI|NO> --evidencia "<texto>"
+```
+
+La auditoría no aplica los controles: los comprueba. Las correcciones van por `uae-loop`.
+
 ## El orden de trabajo
 
 1. **Pasada determinista** (sin modelo, cero tokens), siempre primero. Crea una copia limpia del repositorio (sin archivos `.env*`, salvo `.env.example`, `.env.sample` y `.env.template`, que no contienen valores reales; sin enlaces simbólicos, sin archivos de más de 5 MB y sin las configuraciones de escáner del propio repositorio, para que un repo no pueda apagar los escáneres) y corre:
